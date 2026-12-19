@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4ede4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Wine Fridge</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<script src="/vendor/d3.min.js"></script>
+<script src="/vendor/topojson-client.min.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffe9ee" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l-1 7a3 3 0 0 1-6 0L8 3Z"/><path d="M12 13v6"/><path d="M8.5 21h7"/></svg>
+      </div>
+      <div>
+        <h1>Wine Fridge</h1>
+        <div class="bottle-count" id="bottleCount"></div>
+      </div>
+    </div>
+    <button id="addToggleTop" class="top-add" title="Add a wine">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- ============ CELLAR TAB ============ -->
+  <section id="cellarTab">
+    <section class="add-section">
+      <div id="addPanel" class="add-panel" hidden>
+        <button type="button" class="scan-cta" id="scanCta">
+          <span class="scan-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffe9ee" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 8v8M10 8v8M13 8v5M16 8v8"/></svg>
+          </span>
+          <span class="scan-text">
+            <b>Scan the barcode 📷</b>
+            <small>Point the camera at the barcode on the back label — exact match, no typing.</small>
+          </span>
+        </button>
+        <input id="scanFile" type="file" accept="image/*" capture="environment" hidden>
+        <div class="or-divider"><span></span>OR TYPE IT IN<span></span></div>
+        <div class="add-fields">
+          <input id="searchName" type="text" placeholder="Wine name, e.g. Caymus Cabernet" autocomplete="off" enterkeyhint="search">
+          <input id="searchVintage" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Year" autocomplete="off" enterkeyhint="search">
+        </div>
+        <div class="add-actions">
+          <button id="searchBtn" class="btn btn-primary">Search Vivino</button>
+          <button id="manualBtn" class="btn btn-ghost">Add manually</button>
+        </div>
+        <div id="searchStatus" class="search-status" hidden></div>
+        <ul id="searchResults" class="results"></ul>
+      </div>
+    </section>
+
+    <section class="controls" id="listControls" hidden>
+      <div class="filter-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b3a6ab" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg>
+        <input id="filterInput" type="search" placeholder="Filter your wines…">
+      </div>
+      <select id="sortSelect" aria-label="Sort wines">
+        <option value="added">Newest</option>
+        <option value="rating">Top rated</option>
+        <option value="name">Name A–Z</option>
+        <option value="vintage">Vintage</option>
+      </select>
+    </section>
+
+    <div class="buyer-row" id="buyerRow" hidden>
+      <span class="buyer-label">Bought by</span>
+      <div id="buyerChips" class="buyer-chips"></div>
+    </div>
+
+    <div class="buyer-row" id="drinkRow" hidden>
+      <span class="buyer-label">Show</span>
+      <div id="drinkChips" class="buyer-chips"></div>
+    </div>
+
+    <ul id="wineList" class="wine-list"></ul>
+
+    <div id="emptyState" class="empty" hidden>
+      <div class="empty-glass">🍷</div>
+      <p><strong>Your fridge is empty.</strong></p>
+      <p>Tap <em>+</em>, scan a label or type a name, and pull its rating &amp; taste profile straight from Vivino.</p>
+    </div>
+  </section>
+
+  <!-- ============ TONIGHT TAB ============ -->
+  <section id="tonightTab" hidden>
+    <h2 class="stats-title">🥂 Open now</h2>
+    <div id="openList"></div>
+    <div id="openEmpty" class="empty" hidden>
+      <div class="empty-glass">🍾</div>
+      <p><strong>Nothing's open.</strong></p>
+      <p>Go to the <em>Cellar</em> and tap <em>Open 🍾</em> on a bottle — then everyone can pile in with their verdicts here.</p>
+    </div>
+
+    <p class="tonight-foot">Finished bottles live on the <button type="button" class="linkish" id="toHistory">🍾 Cork Wall →</button></p>
+  </section>
+
+  <!-- ============ HISTORY TAB (The Cork Wall) ============ -->
+  <section id="historyTab" hidden>
+    <h2 class="stats-title">🍾 The Cork Wall</h2>
+    <p class="chart-sub corkwall-sub">Every bottle this cellar has finished — the group's verdicts, to steer the next buy.</p>
+
+    <div id="historyEmpty" class="empty" hidden>
+      <div class="empty-glass">🍾</div>
+      <p><strong>No corks on the wall yet.</strong></p>
+      <p>Open a bottle from the <em>Cellar</em>, add your verdicts in <em>Tonight</em>, then tap <em>Finish</em> — it lands here for good.</p>
+    </div>
+
+    <div id="historyBody" hidden>
+      <div class="stat-tiles" id="historyTiles"></div>
+
+      <div class="chart-card" id="buyAgainCard" hidden>
+        <h3>⭐ Worth buying again</h3>
+        <p class="chart-sub">The bottles your table rated highest</p>
+        <div id="buyAgainList" class="pair-list"></div>
+      </div>
+
+      <div class="buyer-row" id="historyYearRow" hidden>
+        <span class="buyer-label">When</span>
+        <div id="historyYearChips" class="buyer-chips"></div>
+      </div>
+
+      <div id="historyTimeline"></div>
+    </div>
+  </section>
+
+  <!-- ============ STATS TAB ============ -->
+  <section id="statsTab" hidden>
+    <h2 class="stats-title">Your cellar at a glance</h2>
+    <div class="buyer-row" id="statsBuyerRow" hidden>
+      <span class="buyer-label">Bought by</span>
+      <div id="statsBuyerChips" class="buyer-chips"></div>
+    </div>
+    <div class="stat-tiles" id="statTiles"></div>
+
+    <div class="chart-card" id="drunkCard">
+      <h3>🥂 Drunk so far, by person</h3>
+      <p class="chart-sub">Bottles each person bought that the table has already opened</p>
+      <div id="drunkByBuyer"></div>
+    </div>
+
+    <div class="chart-card">
+      <h3>🍽️ What to open tonight</h3>
+      <p class="chart-sub">Pairing picks from bottles you actually have (keepers &amp; empties excluded)</p>
+      <div class="pair-chips" id="pairChips"></div>
+      <div id="pairList" class="pair-list"></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-head"><h3>Bottles over time</h3><span class="trend-pill" id="invTrend"></span></div>
+      <div id="invChart"></div>
+    </div>
+
+    <div class="chart-card">
+      <h3>By the glass</h3>
+      <div class="donut-row">
+        <div id="colorDonut"></div>
+        <div id="colorLegend" class="donut-legend"></div>
+      </div>
+    </div>
+
+    <div class="chart-card" id="mapCard" hidden>
+      <h3>Around the world 🌍</h3>
+      <p class="chart-sub">Where your bottles come from — darker = more bottles</p>
+      <div id="worldMap"></div>
+      <div id="mapLegend" class="map-legend"></div>
+    </div>
+
+    <div class="chart-card">
+      <h3>Top regions</h3>
+      <div id="regionRows" class="region-rows"></div>
+    </div>
+
+    <div class="chart-card">
+      <h3>Rating distribution</h3>
+      <p class="chart-sub">How your bottles score on Vivino</p>
+      <div id="ratingBars" class="rating-bars"></div>
+    </div>
+
+    <div class="rack-card">
+      <div class="chart-head"><h3>The rack 🍾</h3><span id="rackCount"></span></div>
+      <div id="rackShelves"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button id="navCellar" class="nav-btn active">
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span>Cellar</span>
+  </button>
+  <button id="navTonight" class="nav-btn">
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l-1 7a3 3 0 0 1-6 0L8 3Z"/><path d="M12 13v6"/><path d="M8.5 21h7"/></svg>
+    <span>Tonight</span>
+  </button>
+  <button id="navAdd" class="nav-add" title="Add a wine">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button id="navHistory" class="nav-btn">
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7.5V12l3.5 2"/></svg>
+    <span>History</span>
+  </button>
+  <button id="navStats" class="nav-btn">
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l3-4 3 2 4-6"/></svg>
+    <span>Stats</span>
+  </button>
+</nav>
+
+<footer class="foot">
+  <div id="phoneHint" hidden></div>
+</footer>
+
+<!-- Editor overlay -->
+<div id="editorOverlay" class="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+    <div class="sheet-grip"></div>
+    <h2 id="editorTitle">Add wine</h2>
+    <form id="editorForm">
+      <div class="editor-head" id="editorHead"></div>
+      <label>Name<span class="req">*</span>
+        <input name="name" type="text" required maxlength="200" autocomplete="off">
+      </label>
+      <label>Winery
+        <input name="winery" type="text" maxlength="200" autocomplete="off">
+      </label>
+      <label>Vintage
+        <div class="quick-row" id="vintageQuick"></div>
+        <input name="vintage" type="text" inputmode="numeric" pattern="[0-9]{4}|NV|nv" maxlength="4" placeholder="e.g. 2019 or NV" autocomplete="off" class="qs-input" hidden>
+      </label>
+      <label>Bottles
+        <div class="quick-row" id="qtyQuick"></div>
+        <input name="quantity" type="number" min="0" max="999" step="1" value="1" class="qs-input" hidden>
+      </label>
+      <div class="row2">
+        <label>Colour
+          <select name="color">
+            <option value="">Auto-detect</option>
+            <option value="red">🍷 Red</option>
+            <option value="white">🥂 White</option>
+            <option value="rose">🌸 Rosé</option>
+            <option value="sparkling">🍾 Sparkling</option>
+          </select>
+        </label>
+        <label>Rating (0–5)
+          <input name="rating" type="number" min="0" max="5" step="0.1" placeholder="–">
+        </label>
+      </div>
+      <label># of ratings
+        <input name="ratingCount" type="number" min="0" step="1" placeholder="–">
+      </label>
+      <label>Taste profile <span class="hint" id="profileHint"></span>
+        <textarea name="profile" rows="4" maxlength="4000" placeholder="Suggested automatically from Vivino community reviews — or write your own."></textarea>
+      </label>
+      <label>Who bought it
+        <div class="quick-row" id="buyerQuick"></div>
+        <input name="buyer" type="text" maxlength="100" autocomplete="off" placeholder="e.g. Alex" class="qs-input" hidden>
+      </label>
+      <div class="row2">
+        <label>Checked in
+          <input name="checkedIn" type="date">
+        </label>
+        <label>Checked out
+          <input name="checkedOut" type="date">
+        </label>
+      </div>
+      <label class="check-row">
+        <input type="checkbox" name="keep">
+        <span>🚫 Do not drink — keeping this bottle</span>
+      </label>
+      <label>Comments
+        <textarea name="comments" rows="2" maxlength="4000" placeholder="e.g. saving for the anniversary, gift from Sam…"></textarea>
+      </label>
+      <div id="editorErr" class="editor-err" style="color:var(--accent);font-size:0.88rem;font-weight:600;margin-top:10px" hidden></div>
+      <div class="sheet-actions">
+        <button type="button" id="editorCancel" class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Live barcode scanner overlay -->
+<div id="scanOverlay" class="overlay scan-overlay" hidden>
+  <div class="scanner-box">
+    <video id="scanVideo" playsinline muted></video>
+    <div class="scan-frame"></div>
+    <p class="scan-hint">Aim at the barcode on the back label</p>
+    <div class="scanner-actions">
+      <button id="scanUsePhoto" class="btn btn-ghost">📁 Use a photo</button>
+      <button id="scanCancel" class="btn btn-ghost">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "winefridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local wine fridge tracker with Vivino ratings and label scanning",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "zxing-wasm": "^3.1.2"
+  }
+}
