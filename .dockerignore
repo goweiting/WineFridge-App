@@ -12,6 +12,7 @@ backup-*
 *.cmd
 *.vbs
 README.md
+docs
 Dockerfile
 docker-compose.yml
 .dockerignore
